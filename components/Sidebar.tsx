@@ -1,6 +1,6 @@
 import React from 'react';
 import { ViewState } from '../types';
-import { ShieldAlert, LayoutDashboard, ScanEye, LockKeyhole, Network, Box, Bot, DatabaseZap } from 'lucide-react';
+import { ShieldAlert, LayoutDashboard, ScanEye, LockKeyhole, Network, Box, Bot, DatabaseZap, BookOpen } from 'lucide-react';
 
 interface SidebarProps {
   currentView: ViewState;
@@ -45,6 +45,20 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentView, onChangeView }) =
           </button>
         ))}
       </nav>
+
+      <div className="px-4 mb-4">
+        <button
+          onClick={() => onChangeView(ViewState.SETUP_GUIDE)}
+          className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg border border-slate-700 transition-all duration-200 ${
+            currentView === ViewState.SETUP_GUIDE
+              ? 'bg-purple-900/30 text-purple-400 border-purple-500/50'
+              : 'bg-slate-800/50 text-slate-400 hover:bg-slate-800 hover:text-slate-200'
+          }`}
+        >
+          <BookOpen className="w-5 h-5" />
+          <span className="font-medium text-sm">Installation Guide</span>
+        </button>
+      </div>
 
       <div className="p-4 border-t border-slate-800">
         <div className="bg-slate-800/50 rounded-lg p-3 text-xs text-slate-400 border border-slate-700/50">

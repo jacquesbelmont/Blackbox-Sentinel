@@ -47,7 +47,8 @@ export const Dashboard: React.FC = () => {
             <Activity className="w-5 h-5 text-cyan-500" />
             Platform Activity (24h)
           </h3>
-          <div className="h-[300px] w-full">
+          {/* Fixed height container to prevent Recharts width(-1) error */}
+          <div style={{ width: '100%', height: 300, minHeight: 300 }}>
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={mockData}>
                 <defs>

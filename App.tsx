@@ -7,6 +7,7 @@ import { ArchitectureView } from './components/ArchitectureView';
 import { ExtensionDownload } from './components/ExtensionDownload';
 import { AutoInvestigator } from './components/AutoInvestigator';
 import { FeithMigrator } from './components/FeithMigrator';
+import { SetupGuide } from './components/SetupGuide';
 import { ViewState } from './types';
 
 export default function App() {
@@ -27,7 +28,10 @@ export default function App() {
       case ViewState.AUTO_INVESTIGATOR:
         return <AutoInvestigator />;
       case ViewState.FEITH_MIGRATION:
-        return <FeithMigrator />;
+        // Pass the navigation function to allow linking to SetupGuide
+        return <FeithMigrator onNavigate={setCurrentView} />;
+      case ViewState.SETUP_GUIDE:
+        return <SetupGuide />;
       default:
         return <Dashboard />;
     }
@@ -42,6 +46,7 @@ export default function App() {
           case ViewState.EXTENSION_SETUP: return 'Agent Deployment';
           case ViewState.AUTO_INVESTIGATOR: return 'Module 2: SecOps Automation';
           case ViewState.FEITH_MIGRATION: return 'Module 3: Data Intelligence';
+          case ViewState.SETUP_GUIDE: return 'Platform Configuration & Setup';
           default: return 'Blackbox Sentinel';
       }
   }
