@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Blackbox-Sentinel — AI Security That Should Already Exist</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-primary: #0a0c10;
+    --bg-secondary: #0f1218;
+    --bg-card: #141820;
+    --bg-card-hover: #1a1f2a;
+    --accent: #e8503a;
+    --accent-glow: rgba(232, 80, 58, 0.15);
+    --accent-soft: #ff6b52;
+    --text-primary: #e8e6e3;
+    --text-secondary: #9b9a97;
+    --text-muted: #5c5b58;
+    --border: rgba(255,255,255,0.06);
+    --border-accent: rgba(232, 80, 58, 0.2);
+    --green: #3ecf8e;
+    --yellow: #f0c040;
+    --blue: #5b9cf6;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Outfit', sans-serif;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    line-height: 1.7;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg-primary); }
+  ::-webkit-scrollbar-thumb { background: var(--text-muted); border-radius: 3px; }
+
+  /* ─── Language toggle ─── */
+  [data-lang="pt"] { display: none; }
+  body.lang-pt [data-lang="pt"] { display: unset; }
+  body.lang-pt [data-lang="en"] { display: none; }
+
+  /* For block elements */
+  div[data-lang="pt"], p[data-lang="pt"], h1[data-lang="pt"], h2[data-lang="pt"],
+  section[data-lang="pt"], span[data-lang="pt"], blockquote[data-lang="pt"],
+  a[data-lang="pt"] { display: none; }
+  body.lang-pt div[data-lang="pt"], body.lang-pt p[data-lang="pt"],
+  body.lang-pt h1[data-lang="pt"], body.lang-pt h2[data-lang="pt"],
+  body.lang-pt section[data-lang="pt"], body.lang-pt span[data-lang="pt"],
+  body.lang-pt blockquote[data-lang="pt"], body.lang-pt a[data-lang="pt"] { display: unset; }
+  body.lang-pt div[data-lang="en"], body.lang-pt p[data-lang="en"],
+  body.lang-pt h1[data-lang="en"], body.lang-pt h2[data-lang="en"],
+  body.lang-pt section[data-lang="en"], body.lang-pt span[data-lang="en"],
+  body.lang-pt blockquote[data-lang="en"], body.lang-pt a[data-lang="en"] { display: none; }
+
+  /* Flex children need special handling */
+  .hero-actions [data-lang="pt"], .cta-actions [data-lang="pt"],
+  .nav-links [data-lang="pt"] { display: none; }
+  body.lang-pt .hero-actions [data-lang="pt"], body.lang-pt .cta-actions [data-lang="pt"],
+  body.lang-pt .nav-links [data-lang="pt"] { display: inline-flex; }
+  body.lang-pt .hero-actions [data-lang="en"], body.lang-pt .cta-actions [data-lang="en"],
+  body.lang-pt .nav-links [data-lang="en"] { display: none; }
+
+  /* ─── Navigation ─── */
+  nav {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 100;
+    padding: 1.2rem 2rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    backdrop-filter: blur(20px);
+    background: rgba(10, 12, 16, 0.8);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .nav-logo {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--text-primary);
+    letter-spacing: 0.05em;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+
+  .nav-logo .dot {
+    width: 8px;
+    height: 8px;
+    background: var(--accent);
+    border-radius: 50%;
+    animation: pulse-dot 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse-dot {
+    0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(232, 80, 58, 0.4); }
+    50% { opacity: 0.7; box-shadow: 0 0 0 6px rgba(232, 80, 58, 0); }
+  }
+
+  .nav-right {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+  }
+
+  .nav-links {
+    display: flex;
+    gap: 2rem;
+    align-items: center;
+  }
+
+  .nav-links a {
+    color: var(--text-secondary);
+    text-decoration: none;
+    font-size: 0.85rem;
+    font-weight: 400;
+    transition: color 0.3s;
+    letter-spacing: 0.02em;
+  }
+
+  .nav-links a:hover { color: var(--text-primary); }
+
+  .nav-cta {
+    background: var(--accent) !important;
+    color: #fff !important;
+    padding: 0.5rem 1.2rem;
+    border-radius: 6px;
+    font-weight: 500 !important;
+    transition: all 0.3s !important;
+  }
+
+  .nav-cta:hover {
+    background: var(--accent-soft) !important;
+    transform: translateY(-1px);
+  }
+
+  /* ─── Language Switcher ─── */
+  .lang-switcher {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    border-left: 1px solid var(--border);
+    padding-left: 1.5rem;
+    margin-left: 0.5rem;
+  }
+
+  .lang-btn {
+    background: none;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    cursor: pointer;
+    padding: 3px 5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s;
+    opacity: 0.45;
+    filter: grayscale(0.4);
+    position: relative;
+  }
+
+  .lang-btn:hover {
+    opacity: 0.75;
+    filter: grayscale(0);
+  }
+
+  .lang-btn.active {
+    opacity: 1;
+    filter: grayscale(0);
+    border-color: var(--border-accent);
+    background: rgba(232, 80, 58, 0.08);
+  }
+
+  .lang-btn svg { width: 22px; height: 16px; border-radius: 2px; }
+
+  /* ─── Hero ─── */
+  .hero {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 8rem 2rem 4rem;
+    max-width: 900px;
+    margin: 0 auto;
+    position: relative;
+  }
+
+  .hero-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--accent);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 2rem;
+    opacity: 0;
+    animation: fadeUp 0.8s ease forwards 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+  }
+
+  .hero-tag::before {
+    content: '';
+    width: 32px;
+    height: 1px;
+    background: var(--accent);
+  }
+
+  .hero h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(2.6rem, 5.5vw, 4.2rem);
+    font-weight: 400;
+    line-height: 1.15;
+    color: var(--text-primary);
+    margin-bottom: 1.8rem;
+    opacity: 0;
+    animation: fadeUp 0.8s ease forwards 0.4s;
+  }
+
+  .hero h1 em {
+    color: var(--accent);
+    font-style: italic;
+  }
+
+  .hero-sub {
+    font-size: 1.15rem;
+    color: var(--text-secondary);
+    max-width: 620px;
+    line-height: 1.8;
+    margin-bottom: 2.5rem;
+    opacity: 0;
+    animation: fadeUp 0.8s ease forwards 0.6s;
+    font-weight: 300;
+  }
+
+  .hero-actions {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    opacity: 0;
+    animation: fadeUp 0.8s ease forwards 0.8s;
+    flex-wrap: wrap;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+    padding: 0.85rem 2rem;
+    border-radius: 8px;
+    text-decoration: none;
+    font-weight: 500;
+    font-size: 0.95rem;
+    transition: all 0.3s;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    border: none;
+    cursor: pointer;
+  }
+
+  .btn-primary:hover {
+    background: var(--accent-soft);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px rgba(232, 80, 58, 0.25);
+  }
+
+  .btn-ghost {
+    color: var(--text-secondary);
+    padding: 0.85rem 1.5rem;
+    border-radius: 8px;
+    text-decoration: none;
+    font-weight: 400;
+    font-size: 0.95rem;
+    transition: all 0.3s;
+    border: 1px solid var(--border);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .btn-ghost:hover {
+    color: var(--text-primary);
+    border-color: rgba(255,255,255,0.15);
+    background: rgba(255,255,255,0.03);
+  }
+
+  /* ─── Story ─── */
+  .story {
+    padding: 6rem 2rem 8rem;
+    max-width: 780px;
+    margin: 0 auto;
+  }
+
+  .story-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-bottom: 3rem;
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+  }
+
+  .story-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .story p {
+    font-size: 1.12rem;
+    line-height: 1.9;
+    color: var(--text-secondary);
+    margin-bottom: 1.8rem;
+    font-weight: 300;
+  }
+
+  .story p strong {
+    color: var(--text-primary);
+    font-weight: 500;
+  }
+
+  .story .highlight {
+    color: var(--accent-soft);
+    font-weight: 400;
+  }
+
+  .story blockquote {
+    border-left: 2px solid var(--accent);
+    padding: 1.2rem 0 1.2rem 1.8rem;
+    margin: 2.5rem 0;
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.4rem;
+    color: var(--text-primary);
+    line-height: 1.5;
+    font-style: italic;
+  }
+
+  .story .names {
+    color: var(--text-primary);
+    font-weight: 400;
+  }
+
+  /* ─── Problem ─── */
+  .problem {
+    padding: 5rem 2rem 6rem;
+    background: var(--bg-secondary);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .problem-inner {
+    max-width: 1000px;
+    margin: 0 auto;
+  }
+
+  .section-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(1.8rem, 3vw, 2.4rem);
+    font-weight: 400;
+    margin-bottom: 1rem;
+    color: var(--text-primary);
+  }
+
+  .section-subtitle {
+    font-size: 1.05rem;
+    color: var(--text-secondary);
+    margin-bottom: 3.5rem;
+    max-width: 600px;
+    font-weight: 300;
+    line-height: 1.7;
+  }
+
+  .pain-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1px;
+    background: var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .pain-card {
+    background: var(--bg-card);
+    padding: 2rem;
+    transition: background 0.3s;
+  }
+
+  .pain-card:hover { background: var(--bg-card-hover); }
+
+  .pain-icon {
+    font-size: 1.6rem;
+    margin-bottom: 1rem;
+    display: block;
+  }
+
+  .pain-card h3 {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 0.6rem;
+  }
+
+  .pain-card p {
+    font-size: 0.88rem;
+    color: var(--text-secondary);
+    line-height: 1.65;
+    font-weight: 300;
+  }
+
+  /* ─── Solution ─── */
+  .solution {
+    padding: 7rem 2rem;
+    max-width: 1000px;
+    margin: 0 auto;
+  }
+
+  .solution-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1.5rem;
+    margin-top: 3.5rem;
+  }
+
+  .sol-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 2.2rem;
+    transition: all 0.4s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .sol-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    opacity: 0;
+    transition: opacity 0.4s;
+  }
+
+  .sol-card:hover {
+    border-color: var(--border-accent);
+    transform: translateY(-3px);
+    box-shadow: 0 12px 40px rgba(0,0,0,0.3);
+  }
+
+  .sol-card:hover::before { opacity: 1; }
+
+  .sol-number {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--accent);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 1.2rem;
+  }
+
+  .sol-card h3 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.3rem;
+    font-weight: 400;
+    color: var(--text-primary);
+    margin-bottom: 1rem;
+  }
+
+  .sol-card p {
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+    line-height: 1.7;
+    margin-bottom: 1.2rem;
+    font-weight: 300;
+  }
+
+  .sol-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .sol-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.68rem;
+    color: var(--text-muted);
+    background: rgba(255,255,255,0.04);
+    padding: 0.25rem 0.6rem;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+
+  /* ─── Metrics ─── */
+  .metric-strip {
+    padding: 4rem 2rem;
+    background: var(--bg-secondary);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .metric-inner {
+    max-width: 1000px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 2rem;
+    text-align: center;
+  }
+
+  .metric-number {
+    font-family: 'DM Serif Display', serif;
+    font-size: 2.8rem;
+    color: var(--accent);
+    line-height: 1;
+    margin-bottom: 0.5rem;
+  }
+
+  .metric-label {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+    font-weight: 300;
+  }
+
+  /* ─── Stack ─── */
+  .stack {
+    padding: 6rem 2rem;
+    max-width: 900px;
+    margin: 0 auto;
+  }
+
+  .stack-note {
+    font-size: 0.95rem;
+    color: var(--text-secondary);
+    margin-bottom: 2.5rem;
+    font-weight: 300;
+    line-height: 1.7;
+  }
+
+  .stack-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1rem;
+  }
+
+  .stack-item {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.5rem;
+  }
+
+  .stack-item h4 {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 0.8rem;
+  }
+
+  .stack-item p {
+    font-size: 0.88rem;
+    color: var(--text-primary);
+    line-height: 1.6;
+    font-weight: 300;
+  }
+
+  /* ─── CTA ─── */
+  .cta {
+    padding: 7rem 2rem 8rem;
+    text-align: center;
+    position: relative;
+  }
+
+  .cta::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 50%;
+    transform: translateX(-50%);
+    width: 400px; height: 400px;
+    background: radial-gradient(circle, var(--accent-glow), transparent 70%);
+    pointer-events: none;
+  }
+
+  .cta h2 {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(2rem, 4vw, 2.8rem);
+    font-weight: 400;
+    margin-bottom: 1.2rem;
+    position: relative;
+  }
+
+  .cta p {
+    font-size: 1.05rem;
+    color: var(--text-secondary);
+    max-width: 520px;
+    margin: 0 auto 2.5rem;
+    font-weight: 300;
+    line-height: 1.7;
+    position: relative;
+  }
+
+  .cta-actions {
+    display: flex;
+    gap: 1rem;
+    justify-content: center;
+    flex-wrap: wrap;
+    position: relative;
+  }
+
+  /* ─── Footer ─── */
+  footer {
+    padding: 2.5rem 2rem;
+    border-top: 1px solid var(--border);
+    text-align: center;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    font-weight: 300;
+  }
+
+  footer a {
+    color: var(--text-secondary);
+    text-decoration: none;
+    transition: color 0.3s;
+  }
+
+  footer a:hover { color: var(--text-primary); }
+
+  /* ─── Animations ─── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .fade-in {
+    opacity: 0;
+    transform: translateY(24px);
+    transition: all 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .fade-in.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* ─── Responsive ─── */
+  @media (max-width: 768px) {
+    nav { padding: 1rem 1.2rem; }
+    .nav-links { gap: 1rem; }
+    .nav-links a:not(.nav-cta) { display: none; }
+    body.lang-pt .nav-links a[data-lang="pt"]:not(.nav-cta) { display: none; }
+    .lang-switcher { padding-left: 1rem; margin-left: 0; }
+    .hero { padding: 7rem 1.5rem 3rem; }
+    .story, .solution, .stack { padding-left: 1.5rem; padding-right: 1.5rem; }
+    .solution-grid { grid-template-columns: 1fr; }
+    .metric-inner { grid-template-columns: repeat(2, 1fr); }
+    .story blockquote { font-size: 1.2rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════ NAV ═══════════════════ -->
+<nav>
+  <div class="nav-logo">
+    <span class="dot"></span>
+    blackbox-sentinel
+  </div>
+  <div class="nav-right">
+    <div class="nav-links">
+      <a href="#story" data-lang="en">The Story</a>
+      <a href="#story" data-lang="pt">A História</a>
+      <a href="#solution" data-lang="en">Solution</a>
+      <a href="#solution" data-lang="pt">Solução</a>
+      <a href="#stack">Stack</a>
+      <a href="https://github.com/jacquesbelmont/Blackbox-Sentinel" target="_blank" class="nav-cta" data-lang="en">View on GitHub →</a>
+      <a href="https://github.com/jacquesbelmont/Blackbox-Sentinel" target="_blank" class="nav-cta" data-lang="pt">Ver no GitHub →</a>
+    </div>
+    <div class="lang-switcher">
+      <button class="lang-btn active" id="btn-en" onclick="setLang('en')" title="English">
+        <svg viewBox="0 0 60 40" xmlns="http://www.w3.org/2000/svg">
+          <rect width="60" height="40" fill="#00247d"/>
+          <path d="M0 0L60 40M60 0L0 40" stroke="#fff" stroke-width="5"/>
+          <path d="M0 0L60 40M60 0L0 40" stroke="#cf142b" stroke-width="3"/>
+          <path d="M30 0V40M0 20H60" stroke="#fff" stroke-width="9"/>
+          <path d="M30 0V40M0 20H60" stroke="#cf142b" stroke-width="5"/>
+        </svg>
+      </button>
+      <button class="lang-btn" id="btn-pt" onclick="setLang('pt')" title="Português (BR)">
+        <svg viewBox="0 0 60 40" xmlns="http://www.w3.org/2000/svg">
+          <rect width="60" height="40" fill="#009c3b"/>
+          <polygon points="30,4 56,20 30,36 4,20" fill="#ffdf00"/>
+          <circle cx="30" cy="20" r="8" fill="#002776"/>
+          <path d="M22 20 Q30 15 38 20" stroke="#fff" stroke-width="1" fill="none"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+</nav>
+
+<!-- ═══════════════════ HERO ═══════════════════ -->
+<section class="hero">
+  <div class="hero-tag">
+    <span data-lang="en">Open Source · AI Security · Built from experience</span>
+    <span data-lang="pt">Open Source · AI Security · Construído com experiência</span>
+  </div>
+
+  <h1 data-lang="en">Your company adopted AI.<br>But <em>who's watching</em> what the AI is doing?</h1>
+  <h1 data-lang="pt">Sua empresa adotou AI.<br>Mas <em>quem está vigiando</em> o que a AI está fazendo?</h1>
+
+  <p class="hero-sub" data-lang="en">
+    Blackbox-Sentinel is an open source AI Security framework — sensitive data monitoring, shadow AI detection, and automated alert investigation. Built by someone who's lived cybersecurity in the real world.
+  </p>
+  <p class="hero-sub" data-lang="pt">
+    Blackbox-Sentinel é um framework open source de AI Security — monitoramento de dados sensíveis, detecção de shadow AI e automação de investigação de alertas. Construído por quem viveu cybersecurity na prática.
+  </p>
+
+  <div class="hero-actions">
+    <a href="https://github.com/jacquesbelmont/Blackbox-Sentinel" target="_blank" class="btn-primary" data-lang="en">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
+      Explore on GitHub
+    </a>
+    <a href="https://github.com/jacquesbelmont/Blackbox-Sentinel" target="_blank" class="btn-primary" data-lang="pt">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
+      Explorar no GitHub
+    </a>
+    <a href="#story" class="btn-ghost" data-lang="en">Read the full story ↓</a>
+    <a href="#story" class="btn-ghost" data-lang="pt">Ler a história completa ↓</a>
+  </div>
+</section>
+
+<!-- ═══════════════════ STORY ═══════════════════ -->
+<section class="story" id="story">
+  <div class="story-label fade-in">
+    <span data-lang="en">The Origin</span>
+    <span data-lang="pt">A Origem</span>
+  </div>
+
+  <p class="fade-in" data-lang="en">
+    <strong>Ten years ago,</strong> I was deep in the Linux and Security communities in Brazil. I organized events, contributed to projects, and lived and breathed cybersecurity. I was inspired by people like <span class="names">Jon "maddog" Hall</span> and <span class="names">Yuri Diogenes</span> — professionals who understood something fundamental: security was never a nice-to-have. It's the foundation.
+  </p>
+  <p class="fade-in" data-lang="pt">
+    <strong>Há 10 anos,</strong> eu era ativo nas comunidades de Linux e Segurança no Brasil. Organizava eventos, contribuía em projetos, respirava cybersecurity. Me inspirava em gente como <span class="names">Jon "maddog" Hall</span> e <span class="names">Yuri Diogenes</span> — profissionais que entendiam algo fundamental: segurança nunca foi um complemento. É a base.
+  </p>
+
+  <p class="fade-in" data-lang="en">
+    Life took me in other directions and I stepped away from that world for a few years. But something changed recently. I started seeing the landscape up close — companies adopting AI tools at scale, with zero visibility into what was happening with their data. And the question I couldn't shake was simple:
+  </p>
+  <p class="fade-in" data-lang="pt">
+    A vida me levou por outros caminhos e me afastei desse mundo por alguns anos. Mas algo mudou recentemente. Comecei a ver o cenário de perto — empresas adotando ferramentas de AI em escala, sem nenhuma visibilidade sobre o que estava acontecendo com os dados. E a pergunta que não saía da minha cabeça era simples:
+  </p>
+
+  <blockquote class="fade-in" data-lang="en">
+    "If the problem is this obvious, why do we keep complaining instead of building something?"
+  </blockquote>
+  <blockquote class="fade-in" data-lang="pt">
+    "Se o problema está tão claro, por que a gente fica só reclamando em vez de construir algo?"
+  </blockquote>
+
+  <p class="fade-in" data-lang="en">
+    I went back to that 2013 mindset. Spent weeks studying AI Security, Data Governance, DLP, Shadow AI Detection. Read everything I could find. Talked to people living this every day. And I started building. The result is <strong>Blackbox-Sentinel</strong> — a project that's still in its early days, but one that tackles a real problem most companies don't yet know how to solve.
+  </p>
+  <p class="fade-in" data-lang="pt">
+    Voltei àquele mindset de 2013. Passei semanas estudando AI Security, Data Governance, DLP, Shadow AI Detection. Li tudo o que encontrei. Conversei com gente que vive isso no dia a dia. E comecei a construir. O resultado é o <strong>Blackbox-Sentinel</strong> — um projeto que ainda está no começo, mas que ataca um problema real que a maioria das empresas ainda não sabe como resolver.
+  </p>
+</section>
+
+<!-- ═══════════════════ PROBLEM ═══════════════════ -->
+<section class="problem">
+  <div class="problem-inner">
+    <h2 class="section-title fade-in" data-lang="en">The problem is real.<br>And it's growing fast.</h2>
+    <h2 class="section-title fade-in" data-lang="pt">O problema é real.<br>E está crescendo rápido.</h2>
+
+    <p class="section-subtitle fade-in" data-lang="en">These are the pain points I keep hearing from security and compliance teams:</p>
+    <p class="section-subtitle fade-in" data-lang="pt">Estas são as dores que estou ouvindo repetidamente de equipes de segurança e compliance:</p>
+
+    <div class="pain-grid fade-in">
+      <div class="pain-card">
+        <span class="pain-icon">🌊</span>
+        <h3 data-lang="en">Massive adoption, zero control</h3>
+        <h3 data-lang="pt">Adoção massiva sem controle</h3>
+        <p data-lang="en">ChatGPT, Copilot, Claude — they're in every company. But who knows what employees are sending to these models?</p>
+        <p data-lang="pt">ChatGPT, Copilot, Claude — estão em toda empresa. Mas quem sabe o que os colaboradores estão enviando para esses modelos?</p>
+      </div>
+      <div class="pain-card">
+        <span class="pain-icon">👻</span>
+        <h3 data-lang="en">Invisible Shadow AI</h3>
+        <h3 data-lang="pt">Shadow AI invisível</h3>
+        <p data-lang="en">AI agents installed without IT approval. No inventory, no risk assessment, no visibility whatsoever.</p>
+        <p data-lang="pt">AI agents instalados sem autorização do IT. Sem inventário, sem avaliação de risco, sem visibilidade nenhuma.</p>
+      </div>
+      <div class="pain-card">
+        <span class="pain-icon">🔓</span>
+        <h3 data-lang="en">Sensitive data exposed</h3>
+        <h3 data-lang="pt">Dados sensíveis expostos</h3>
+        <p data-lang="en">PII, financial data, health records — being pasted directly into unprotected chatbots with zero filtering.</p>
+        <p data-lang="pt">PII, dados financeiros, informações de saúde — sendo colados diretamente em chatbots sem qualquer filtro.</p>
+      </div>
+      <div class="pain-card">
+        <span class="pain-icon">📋</span>
+        <h3 data-lang="en">Compliance falling behind</h3>
+        <h3 data-lang="pt">Compliance ficando para trás</h3>
+        <p data-lang="en">HIPAA, SOX, GDPR, CCPA — the frameworks exist, but AI adoption is way ahead of the controls.</p>
+        <p data-lang="pt">HIPAA, SOX, GDPR, LGPD — os frameworks existem, mas a adoção de AI está muito à frente dos controles.</p>
+      </div>
+      <div class="pain-card">
+        <span class="pain-icon">⏱️</span>
+        <h3 data-lang="en">Investigation that doesn't scale</h3>
+        <h3 data-lang="pt">Investigação que não escala</h3>
+        <p data-lang="en">15+ minutes per security alert. When you're getting hundreds a day, that simply doesn't work.</p>
+        <p data-lang="pt">15+ minutos por alerta de segurança. Quando você recebe centenas por dia, isso simplesmente não funciona.</p>
+      </div>
+      <div class="pain-card">
+        <span class="pain-icon">🎯</span>
+        <h3 data-lang="en">Gap between security & AI teams</h3>
+        <h3 data-lang="pt">Gap entre security e AI teams</h3>
+        <p data-lang="en">Security teams and AI teams speak different languages. There's a missing bridge — and that's where the risks emerge.</p>
+        <p data-lang="pt">Times de segurança e times de AI falam línguas diferentes. Falta uma ponte — e é aí que os riscos surgem.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════ SOLUTION ═══════════════════ -->
+<section class="solution" id="solution">
+  <h2 class="section-title fade-in" data-lang="en">What Blackbox-Sentinel does</h2>
+  <h2 class="section-title fade-in" data-lang="pt">O que Blackbox-Sentinel faz</h2>
+
+  <p class="section-subtitle fade-in" data-lang="en">Three pillars designed to give visibility and control over AI in your organization. Simple, extensible, and open source.</p>
+  <p class="section-subtitle fade-in" data-lang="pt">Três pilares projetados para dar visibilidade e controle sobre AI na sua organização. Simples, extensível e open source.</p>
+
+  <div class="solution-grid">
+    <div class="sol-card fade-in">
+      <div class="sol-number">Pillar 01</div>
+      <h3>Data Governance & DLP</h3>
+      <p data-lang="en">
+        Real-time monitoring of what's being sent to AI tools. Detects sensitive data — PII, PHI, financial information — and blocks transmission before it leaks. Built from day one for HIPAA, SOX, GDPR, and CCPA compliance.
+      </p>
+      <p data-lang="pt">
+        Monitora em tempo real o que está sendo enviado para ferramentas de AI. Detecta dados sensíveis — PII, PHI, informações financeiras — e bloqueia a transmissão antes que vaze. Pensado desde o início para compliance com HIPAA, SOX, GDPR e LGPD.
+      </p>
+      <div class="sol-tags">
+        <span class="sol-tag">PII Detection</span>
+        <span class="sol-tag">Real-time Blocking</span>
+        <span class="sol-tag">Compliance Reports</span>
+      </div>
+    </div>
+
+    <div class="sol-card fade-in">
+      <div class="sol-number">Pillar 02</div>
+      <h3>Shadow AI Detection</h3>
+      <p data-lang="en">
+        Discovers unauthorized AI agents via network fingerprinting. Assesses vulnerabilities like privilege escalation and assigns automatic risk scores for prioritization. Full visibility into what's running on your network.
+      </p>
+      <p data-lang="pt">
+        Descobre AI agents instalados sem autorização via network fingerprinting. Avalia vulnerabilidades como privilege escalation e atribui um risk score automático para priorização. Visibilidade total do que está rodando na sua rede.
+      </p>
+      <div class="sol-tags">
+        <span class="sol-tag">Network Fingerprint</span>
+        <span class="sol-tag">Risk Scoring</span>
+        <span class="sol-tag">Auto Discovery</span>
+      </div>
+    </div>
+
+    <div class="sol-card fade-in">
+      <div class="sol-number">Pillar 03</div>
+      <h3>Alert Investigation Automation</h3>
+      <p data-lang="en">
+        Cuts alert investigation time from 15 minutes to 2 minutes — an 87% reduction. Uses LLMs for contextual analysis, auto-generates queries (S1QL, KQL), and produces structured reports ready for the analyst.
+      </p>
+      <p data-lang="pt">
+        Reduz o tempo de investigação de alertas de 15 minutos para 2 minutos — 87% de redução. Usa LLMs para análise contextual, gera queries automaticamente (S1QL, KQL) e produz relatórios estruturados prontos para o analista.
+      </p>
+      <div class="sol-tags">
+        <span class="sol-tag">LLM-powered</span>
+        <span class="sol-tag">Auto Queries</span>
+        <span class="sol-tag">87% Faster</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════ METRICS ═══════════════════ -->
+<section class="metric-strip">
+  <div class="metric-inner fade-in">
+    <div class="metric-item">
+      <div class="metric-number">87%</div>
+      <div class="metric-label" data-lang="en">Reduction in investigation time</div>
+      <div class="metric-label" data-lang="pt">Redução no tempo de investigação</div>
+    </div>
+    <div class="metric-item">
+      <div class="metric-number">~2min</div>
+      <div class="metric-label" data-lang="en">Average time per alert</div>
+      <div class="metric-label" data-lang="pt">Tempo médio por alerta</div>
+    </div>
+    <div class="metric-item">
+      <div class="metric-number">Real-time</div>
+      <div class="metric-label" data-lang="en">Sensitive data detection</div>
+      <div class="metric-label" data-lang="pt">Detecção de dados sensíveis</div>
+    </div>
+    <div class="metric-item">
+      <div class="metric-number">Zero</div>
+      <div class="metric-label" data-lang="en">Vendor lock-in</div>
+      <div class="metric-label" data-lang="pt">Vendor lock-in</div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════ STACK ═══════════════════ -->
+<section class="stack" id="stack">
+  <h2 class="section-title fade-in" data-lang="en">Built for production,<br>not for demos</h2>
+  <h2 class="section-title fade-in" data-lang="pt">Construído para produção,<br>não para demo</h2>
+
+  <p class="stack-note fade-in" data-lang="en">The architecture is designed for real-world environments. Production-grade components, end-to-end encryption, and audit logs at every layer.</p>
+  <p class="stack-note fade-in" data-lang="pt">A arquitetura foi pensada para ambientes reais. Componentes production-grade, criptografia de ponta e logs de auditoria em cada camada.</p>
+
+  <div class="stack-grid fade-in">
+    <div class="stack-item">
+      <h4>LLMs</h4>
+      <p data-lang="en">Llama 3.1 70B (NVIDIA DGX), GPT-4, Claude — multi-model for flexibility and resilience</p>
+      <p data-lang="pt">Llama 3.1 70B (NVIDIA DGX), GPT-4, Claude — multi-model para flexibilidade e resiliência</p>
+    </div>
+    <div class="stack-item">
+      <h4>Infrastructure</h4>
+      <p data-lang="en">NVIDIA DGX, Docker containers, PostgreSQL with full audit trail</p>
+      <p data-lang="pt">NVIDIA DGX, Docker containers, PostgreSQL com full audit trail</p>
+    </div>
+    <div class="stack-item">
+      <h4>Frameworks</h4>
+      <p data-lang="en">LangChain for orchestration, FastAPI backend, React frontend</p>
+      <p data-lang="pt">LangChain para orquestração, FastAPI no backend, React no frontend</p>
+    </div>
+    <div class="stack-item">
+      <h4>Security</h4>
+      <p data-lang="en">TLS 1.3, AES-256 encryption, immutable audit logs on every operation</p>
+      <p data-lang="pt">TLS 1.3, AES-256 encryption, audit logs imutáveis em cada operação</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════ CTA ═══════════════════ -->
+<section class="cta">
+  <h2 class="fade-in" data-lang="en">This is just the beginning.</h2>
+  <h2 class="fade-in" data-lang="pt">Isso é só o começo.</h2>
+
+  <p class="fade-in" data-lang="en">
+    The project is open source, it's early stage, and it needs a lot of evolution. But the problem it solves is urgent. If your organization is facing this AI Security pain — let's talk.
+  </p>
+  <p class="fade-in" data-lang="pt">
+    O projeto é open source, está no início, e precisa de muita evolução. Mas o problema que ele resolve é urgente. Se a sua organização está enfrentando essa dor de AI Security — vamos conversar.
+  </p>
+
+  <div class="cta-actions fade-in">
+    <a href="https://github.com/jacquesbelmont/Blackbox-Sentinel" target="_blank" class="btn-primary" data-lang="en">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
+      View project on GitHub
+    </a>
+    <a href="https://github.com/jacquesbelmont/Blackbox-Sentinel" target="_blank" class="btn-primary" data-lang="pt">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
+      Ver projeto no GitHub
+    </a>
+    <a href="https://www.linkedin.com/in/jacquesbelmont" target="_blank" class="btn-ghost" data-lang="en">Find me on LinkedIn →</a>
+    <a href="https://www.linkedin.com/in/jacquesbelmont" target="_blank" class="btn-ghost" data-lang="pt">Me encontrar no LinkedIn →</a>
+  </div>
+</section>
+
+<!-- ═══════════════════ FOOTER ═══════════════════ -->
+<footer>
+  <p>Blackbox-Sentinel · Open Source AI Security Framework · <span data-lang="en">Created by</span><span data-lang="pt">Criado por</span> <a href="https://github.com/jacquesbelmont" target="_blank">Jacques Belmont</a></p>
+</footer>
+
+<!-- ═══════════════════ SCRIPTS ═══════════════════ -->
+<script>
+  // ── Language switcher ──
+  function setLang(lang) {
+    if (lang === 'pt') {
+      document.body.classList.add('lang-pt');
+      document.documentElement.lang = 'pt-BR';
+    } else {
+      document.body.classList.remove('lang-pt');
+      document.documentElement.lang = 'en';
+    }
+    document.getElementById('btn-en').classList.toggle('active', lang === 'en');
+    document.getElementById('btn-pt').classList.toggle('active', lang === 'pt');
+    localStorage.setItem('bbs-lang', lang);
+  }
+
+  // Load saved preference
+  const saved = localStorage.getItem('bbs-lang');
+  if (saved) setLang(saved);
+
+  // ── Scroll fade-in ──
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) entry.target.classList.add('visible');
+    });
+  }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+
+  document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
+</script>
+
+</body>
+</html>
