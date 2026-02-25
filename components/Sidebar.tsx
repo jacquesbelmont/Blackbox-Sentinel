@@ -1,6 +1,16 @@
 import React from 'react';
 import { ViewState } from '../types';
-import { ShieldAlert, LayoutDashboard, ScanEye, LockKeyhole, Network, Box, Bot, DatabaseZap, BookOpen } from 'lucide-react';
+import {
+  ShieldAlert,
+  LayoutDashboard,
+  ScanEye,
+  LockKeyhole,
+  Network,
+  Box,
+  Bot,
+  DatabaseZap,
+  BookOpen,
+} from 'lucide-react';
 
 interface SidebarProps {
   currentView: ViewState;
@@ -22,7 +32,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentView, onChangeView }) =
     <div className="w-64 bg-slate-900 border-r border-slate-800 h-screen flex flex-col fixed left-0 top-0 z-50">
       <div className="p-6 flex items-center gap-3">
         <ShieldAlert className="w-8 h-8 text-cyan-500" />
-        <span className="text-xl font-bold tracking-tight text-slate-100">Blackbox<br/>Sentinel</span>
+        <span className="text-xl font-bold tracking-tight text-slate-100">
+          Blackbox
+          <br />
+          Sentinel
+        </span>
       </div>
 
       <div className="px-6 mb-2">
@@ -65,11 +79,15 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentView, onChangeView }) =
           <p className="font-semibold text-slate-300 mb-2">DGX Cluster Status</p>
           <div className="flex items-center gap-2 mb-1">
             <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
-            <span>GPU: <strong>Online (4/8)</strong></span>
+            <span>
+              GPU: <strong>Online (4/8)</strong>
+            </span>
           </div>
           <div className="flex items-center gap-2">
-             <span className="w-2 h-2 rounded-full bg-purple-500"></span>
-             <span>Model: <strong>Llama-3.1</strong></span>
+            <span className="w-2 h-2 rounded-full bg-purple-500"></span>
+            <span>
+              Model: <strong>Llama-3.1</strong>
+            </span>
           </div>
         </div>
       </div>

@@ -3,7 +3,7 @@ export enum ComplianceType {
   SOX = 'SOX',
   GDPR = 'GDPR',
   PCI = 'PCI',
-  NONE = 'NONE'
+  NONE = 'NONE',
 }
 
 export enum RiskLevel {
@@ -11,7 +11,7 @@ export enum RiskLevel {
   HIGH = 'HIGH',
   MEDIUM = 'MEDIUM',
   LOW = 'LOW',
-  SAFE = 'SAFE'
+  SAFE = 'SAFE',
 }
 
 export interface ShadowAgent {
@@ -41,11 +41,21 @@ export interface DlpScanResult {
   complianceViolations: ComplianceType[];
 }
 
+export interface FeithStructuredData {
+  document_type: string;
+  feith_id: string;
+  date: string;
+  entities: string[];
+  pii_detected: boolean;
+  confidence_score: number;
+  summary: string;
+}
+
 export interface FeithRecord {
   id: string;
   raw_content: string;
   status: 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'ERROR';
-  structured_data?: any;
+  structured_data?: FeithStructuredData;
   confidence?: number;
 }
 
@@ -57,5 +67,5 @@ export enum ViewState {
   EXTENSION_SETUP = 'EXTENSION_SETUP',
   AUTO_INVESTIGATOR = 'AUTO_INVESTIGATOR',
   FEITH_MIGRATION = 'FEITH_MIGRATION',
-  SETUP_GUIDE = 'SETUP_GUIDE'
+  SETUP_GUIDE = 'SETUP_GUIDE',
 }

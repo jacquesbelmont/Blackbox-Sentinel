@@ -31,21 +31,27 @@ Organizations today face a critical security paradox:
 ## ✨ What It Does
 
 ### 1. **Data Governance & DLP (Data Loss Prevention)**
+
 Monitor and control what data employees input into AI tools:
+
 - 🛡️ Real-time scanning of AI tool usage
 - 📊 Classification of sensitive data (PII, PHI, financial records)
 - 🚨 Alert on policy violations before data is exposed
 - 📋 Compliance reporting (HIPAA, SOX, GDPR)
 
 ### 2. **Shadow AI Detection**
+
 Discover and analyze unauthorized AI agents on your network:
+
 - 🕵️ Automatic detection of shadow AI installations
 - 📡 Network fingerprinting of AI agent behavior
 - ⚠️ Risk assessment (potential vulnerabilities, privilege escalation)
 - 📝 Inventory of all AI agents (authorized vs. rogue)
 
 ### 3. **Alert Investigation Automation**
+
 Reduce mean time to detect (MTTD) from **15 minutes → 2 minutes** (87% reduction):
+
 - 🤖 AI-powered alert analysis
 - 📍 Automatic context enrichment
 - 🔍 Intelligent query generation (S1QL 2.0 compatible)
@@ -108,6 +114,7 @@ Reduce mean time to detect (MTTD) from **15 minutes → 2 minutes** (87% reducti
 ## 🚀 Quick Start
 
 ### Prerequisites
+
 - Python 3.9+
 - NVIDIA DGX (optional, for local inference) or API keys for GPT-4/Claude
 - PostgreSQL (for alert storage)
@@ -192,12 +199,14 @@ docker run -d \
 ## 📊 Key Features
 
 ### DLP Engine
+
 - **Real-time scanning** of AI tool APIs (ChatGPT, Claude, Copilot, etc.)
 - **Pattern matching** for sensitive data (SSN, credit cards, medical records, account numbers)
 - **Context-aware detection** using LLM-based analysis
 - **Policy customization** for different compliance frameworks
 
 **Example:**
+
 ```python
 from blackbox_sentinel.dlp import DLPScanner
 
@@ -220,12 +229,14 @@ print(result)
 ```
 
 ### Shadow AI Detection
+
 - **Network fingerprinting** of unknown AI agents
 - **Behavior analysis** for privilege escalation detection
 - **Vulnerability assessment** of detected agents
 - **Risk scoring** for incident prioritization
 
 **Example:**
+
 ```python
 from blackbox_sentinel.shadow_ai import ShadowAIDetector
 
@@ -243,12 +254,14 @@ print(f"Found {len(high_risk)} high-risk agents")
 ```
 
 ### Alert Investigation
+
 - **Automatic alert parsing** from SentinelOne, CrowdStrike, Splunk
 - **Context enrichment** (asset info, user behavior, threat intel)
 - **Query generation** in platform-specific language (S1QL 2.0, KQL, SPL)
 - **Structured report generation** for analyst review
 
 **Example:**
+
 ```python
 from blackbox_sentinel.investigation import AlertInvestigator
 
@@ -272,13 +285,13 @@ print(f"Events found: {len(report['events'])}")
 
 ## 📈 Results & Impact
 
-| Metric | Before | After | Improvement |
-|--------|--------|-------|-------------|
-| Alert Investigation Time | 15 min | 2 min | **87% reduction** |
-| False Positives | 45% | 12% | **73% reduction** |
-| Shadow AI Detection | Manual | Automated | **24/7 coverage** |
-| DLP Violations Caught | 60% | 98% | **63% improvement** |
-| SOC Analyst Efficiency | Baseline | +450% | **5.5x faster** |
+| Metric                   | Before   | After     | Improvement         |
+| ------------------------ | -------- | --------- | ------------------- |
+| Alert Investigation Time | 15 min   | 2 min     | **87% reduction**   |
+| False Positives          | 45%      | 12%       | **73% reduction**   |
+| Shadow AI Detection      | Manual   | Automated | **24/7 coverage**   |
+| DLP Violations Caught    | 60%      | 98%       | **63% improvement** |
+| SOC Analyst Efficiency   | Baseline | +450%     | **5.5x faster**     |
 
 ---
 
@@ -302,6 +315,7 @@ print(f"Events found: {len(report['events'])}")
 ### Integrations
 
 **Supported SIEM Platforms:**
+
 - ✅ SentinelOne
 - ✅ CrowdStrike
 - ✅ Splunk
@@ -310,6 +324,7 @@ print(f"Events found: {len(report['events'])}")
 - ⏳ Palo Alto Networks (coming soon)
 
 **Supported AI Tool Monitoring:**
+
 - ✅ OpenAI (ChatGPT, API)
 - ✅ Anthropic (Claude)
 - ✅ Microsoft Copilot
@@ -352,6 +367,7 @@ pytest --cov=blackbox_sentinel tests/
 Contributions are welcome! Please see [CONTRIBUTING.md](./CONTRIBUTING.md) for guidelines.
 
 ### Areas We're Looking For Help
+
 - Additional SIEM integrations
 - Enhanced LLM prompt engineering for edge cases
 - Performance optimizations for DLP scanning
@@ -385,6 +401,7 @@ This project is licensed under the MIT License. See [LICENSE](./LICENSE) for det
 ## 👤 Author
 
 **Jacques Belmont**
+
 - 🔗 [Portfolio](https://jacquesbelmont.com)
 - 💼 [LinkedIn](https://linkedin.com/in/jacquesbelmont)
 - 🐦 [Twitter](https://twitter.com/belmont_jacques)
@@ -395,6 +412,7 @@ This project is licensed under the MIT License. See [LICENSE](./LICENSE) for det
 ## 🙏 Acknowledgments
 
 This project was born from research on real-world AI security challenges facing enterprises:
+
 - Data governance in the age of AI
 - Compliance risk from shadow AI agents
 - Alert investigation bottlenecks in security operations

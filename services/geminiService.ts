@@ -1,25 +1,36 @@
-import { GoogleGenAI, Type } from "@google/genai";
-import { DlpScanResult, ComplianceType } from "../types";
+import { GoogleGenAI, Type } from '@google/genai';
+import { DlpScanResult, ComplianceType, FeithStructuredData } from '../types';
 
-const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+const apiKey = import.meta.env.VITE_GEMINI_API_KEY;
+if (!apiKey) {
+  throw new Error('VITE_GEMINI_API_KEY is not set. Copy .env.example to .env and add your key.');
+}
+
+const ai = new GoogleGenAI({ apiKey });
 
 const MODEL_NAME = 'gemini-3-flash-preview';
+
+const sanitizeInput = (text: string): string => text.replace(/"/g, '\\"').slice(0, 4000);
 
 /**
  * MODULE 1: AI DLP & Presidio Simulation
  */
-export const analyzeTextForDlp = async (text: string, sanitize: boolean = false): Promise<DlpScanResult> => {
+export const analyzeTextForDlp = async (
+  text: string,
+  sanitize: boolean = false
+): Promise<DlpScanResult> => {
   try {
+    const safeText = sanitizeInput(text);
     const prompt = `
       You are a backend API service running Microsoft Presidio for DLP (Data Loss Prevention).
       Task: Analyze the input text for sensitive data (PII, PHI, Financial).
-      
+
       Rules:
       1. Detect specific entities: US_SSN, EMAIL_ADDRESS, PHONE_NUMBER, CREDIT_CARD, US_PASSPORT, MEDICAL_LICENSE, IP_ADDRESS, PERSON.
       2. If 'sanitize' is requested, replace the entities with their type, e.g., "My name is <PERSON>".
       3. Return a JSON object strictly matching the schema.
 
-      Input Text: "${text}"
+      Input Text: "${safeText}"
       Sanitize Mode: ${sanitize}
     `;
 
@@ -27,7 +38,7 @@ export const analyzeTextForDlp = async (text: string, sanitize: boolean = false)
       model: MODEL_NAME,
       contents: prompt,
       config: {
-        responseMimeType: "application/json",
+        responseMimeType: 'application/json',
         responseSchema: {
           type: Type.OBJECT,
           properties: {
@@ -41,58 +52,71 @@ export const analyzeTextForDlp = async (text: string, sanitize: boolean = false)
                   text: { type: Type.STRING },
                   score: { type: Type.NUMBER },
                   start: { type: Type.NUMBER },
-                  end: { type: Type.NUMBER }
-                }
-              }
+                  end: { type: Type.NUMBER },
+                },
+              },
             },
             sanitized_text: { type: Type.STRING },
             riskAnalysis: { type: Type.STRING },
             complianceViolations: {
               type: Type.ARRAY,
-              items: { type: Type.STRING }
-            }
-          }
-        }
-      }
+              items: { type: Type.STRING },
+            },
+          },
+        },
+      },
     });
 
-    const result = JSON.parse(response.text || '{}');
-    const violations: ComplianceType[] = (result.complianceViolations || []).map((v: string) => {
+    const result: Record<string, unknown> = JSON.parse(response.text || '{}');
+    const violations: ComplianceType[] = ((result.complianceViolations as string[]) || [])
+      .map((v) => {
         const up = v.toUpperCase();
         if (up.includes('HIPAA')) return ComplianceType.HIPAA;
         if (up.includes('SOX')) return ComplianceType.SOX;
         if (up.includes('GDPR')) return ComplianceType.GDPR;
         if (up.includes('PCI')) return ComplianceType.PCI;
         return ComplianceType.NONE;
-    }).filter((v: ComplianceType) => v !== ComplianceType.NONE);
+      })
+      .filter((v) => v !== ComplianceType.NONE);
 
     return {
-      has_pii: result.has_pii ?? false,
-      entities: result.entities || [],
-      sanitized_text: result.sanitized_text || text,
-      riskAnalysis: result.riskAnalysis || "Analysis complete.",
-      complianceViolations: violations
+      has_pii: (result.has_pii as boolean) ?? false,
+      entities: (result.entities as DlpScanResult['entities']) || [],
+      sanitized_text: (result.sanitized_text as string) || text,
+      riskAnalysis: (result.riskAnalysis as string) || 'Analysis complete.',
+      complianceViolations: violations,
     };
-
   } catch (error) {
-    console.error("Presidio Simulation Failed", error);
+    console.error(
+      '[DLP] Analysis failed:',
+      error instanceof Error ? error.message : 'Unknown error'
+    );
     return {
       has_pii: false,
       entities: [],
       sanitized_text: text,
-      riskAnalysis: "Backend Service Error",
-      complianceViolations: []
+      riskAnalysis: 'Service temporarily unavailable.',
+      complianceViolations: [],
     };
   }
 };
 
-export const analyzeShadowAgentRisk = async (agentName: string, description: string): Promise<string> => {
+export const analyzeShadowAgentRisk = async (
+  agentName: string,
+  description: string
+): Promise<string> => {
   try {
-    const prompt = `Provide a concise cybersecurity risk assessment for an AI agent named "${agentName}". Context: ${description}. Focus on supply chain attacks and data exfiltration. Keep it under 100 words.`;
+    const safeName = sanitizeInput(agentName);
+    const safeDesc = sanitizeInput(description);
+    const prompt = `Provide a concise cybersecurity risk assessment for an AI agent named "${safeName}". Context: ${safeDesc}. Focus on supply chain attacks and data exfiltration. Keep it under 100 words.`;
     const response = await ai.models.generateContent({ model: MODEL_NAME, contents: prompt });
-    return response.text || "No analysis available.";
+    return response.text || 'No analysis available.';
   } catch (error) {
-    return "Could not generate risk report at this time.";
+    console.error(
+      '[ShadowAI] Risk analysis failed:',
+      error instanceof Error ? error.message : 'Unknown error'
+    );
+    return 'Could not generate risk report at this time.';
   }
 };
 
@@ -101,41 +125,70 @@ export const analyzeShadowAgentRisk = async (agentName: string, description: str
  */
 export const generateS1QL = async (alertText: string): Promise<string> => {
   try {
-    const prompt = `Convert this SentinelOne alert to an S1QL 2.0 query. Return ONLY the query string. Alert: "${alertText}"`;
+    const safeAlert = sanitizeInput(alertText);
+    const prompt = `Convert this SentinelOne alert to an S1QL 2.0 query. Return ONLY the query string. Alert: "${safeAlert}"`;
     const response = await ai.models.generateContent({ model: MODEL_NAME, contents: prompt });
     return response.text?.trim() || 'EventType = "Process Creation"';
-  } catch (e) { return 'Error generating S1QL'; }
+  } catch (e) {
+    console.error(
+      '[SecOps] S1QL generation failed:',
+      e instanceof Error ? e.message : 'Unknown error'
+    );
+    return 'Error generating S1QL';
+  }
 };
 
 export const generateMockS1Logs = async (alertText: string): Promise<string> => {
   try {
-    const prompt = `Generate 2 realistic SentinelOne JSON logs for this alert: "${alertText}". Return JSON array.`;
-    const response = await ai.models.generateContent({ model: MODEL_NAME, contents: prompt, config: { responseMimeType: "application/json" } });
+    const safeAlert = sanitizeInput(alertText);
+    const prompt = `Generate 2 realistic SentinelOne JSON logs for this alert: "${safeAlert}". Return JSON array.`;
+    const response = await ai.models.generateContent({
+      model: MODEL_NAME,
+      contents: prompt,
+      config: { responseMimeType: 'application/json' },
+    });
     return response.text?.trim() || '[]';
-  } catch (e) { return '[]'; }
+  } catch (e) {
+    console.error(
+      '[SecOps] Log generation failed:',
+      e instanceof Error ? e.message : 'Unknown error'
+    );
+    return '[]';
+  }
 };
 
-export const generateInvestigationReport = async (alertText: string, logs: string): Promise<string> => {
+export const generateInvestigationReport = async (
+  alertText: string,
+  logs: string
+): Promise<string> => {
   try {
-    const prompt = `Write a SOC investigation report for this alert: "${alertText}" based on these logs: ${logs}. Include Executive Summary, Findings, Verdict, and Actions.`;
+    const safeAlert = sanitizeInput(alertText);
+    const prompt = `Write a SOC investigation report for this alert: "${safeAlert}" based on these logs: ${logs.slice(0, 2000)}. Include Executive Summary, Findings, Verdict, and Actions.`;
     const response = await ai.models.generateContent({ model: MODEL_NAME, contents: prompt });
-    return response.text || "Report generation failed.";
-  } catch (e) { return "Report generation failed."; }
+    return response.text || 'Report generation failed.';
+  } catch (e) {
+    console.error(
+      '[SecOps] Report generation failed:',
+      e instanceof Error ? e.message : 'Unknown error'
+    );
+    return 'Report generation failed.';
+  }
 };
 
 /**
  * MODULE 3: Data Intelligence (Feith Migration)
  */
-export const transformFeithRecord = async (rawText: string): Promise<any> => {
+export const transformFeithRecord = async (rawText: string): Promise<FeithStructuredData> => {
   try {
+    const safeText = sanitizeInput(rawText);
     const prompt = `
       You are a Senior Data Engineer migrating a legacy "Feith" system using an NVIDIA DGX.
-      
+
       Task: Extract structured metadata from this unstructured legacy document (OCR text).
-      
+
       Input Text:
-      "${rawText}"
-      
+      "${safeText}"
+
       Return a strict JSON object with these fields:
       - document_type (Invoice, Contract, Medical Record, HR)
       - feith_id (Generate a legacy looking ID if not found)
@@ -149,15 +202,23 @@ export const transformFeithRecord = async (rawText: string): Promise<any> => {
     const response = await ai.models.generateContent({
       model: MODEL_NAME,
       contents: prompt,
-      config: { 
-        responseMimeType: "application/json",
-        // No schema enforcement here to allow flexibility for "legacy" dirty data simulation
-      }
+      config: { responseMimeType: 'application/json' },
     });
 
-    return JSON.parse(response.text || '{}');
+    return JSON.parse(response.text || '{}') as FeithStructuredData;
   } catch (error) {
-    console.error("ETL Transformation Failed", error);
-    return { error: "Transformation failed" };
+    console.error(
+      '[Feith] ETL transformation failed:',
+      error instanceof Error ? error.message : 'Unknown error'
+    );
+    return {
+      document_type: 'Unknown',
+      feith_id: 'ERR-000',
+      date: '',
+      entities: [],
+      pii_detected: false,
+      confidence_score: 0,
+      summary: 'Transformation failed.',
+    };
   }
 };
